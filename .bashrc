@@ -6,6 +6,8 @@
 # see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
 # for examples
 
+export PROMPT_DIRTRIM=3
+
 # If not running interactively, don't do anything
 case $- in
 	*i*) ;;
@@ -69,7 +71,15 @@ COLOR256[0]=$'\e[31m'
 COLOR256[256]=$'\e[0m'
 COLOR256[257]=$'\e[1m'
 
-# Capture last command's exit code before PS1 evaluates
+_bash_history_sync(){
+    builtin history -a
+}
+
+# Capture last command's exit code before anything else runs, then sync history
+if [[ "$PROMPT_COMMAND" != *__last_ret* ]]; then
+    PROMPT_COMMAND='__last_ret=$?; _bash_history_sync'"${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+fi
+
 PROMPT_COMMAND='__last_ret=$?'
 
 PS1='________\n\[\e[1;33m\]\t\[\e[0m\]'
@@ -77,7 +87,7 @@ PS1='________\n\[\e[1;33m\]\t\[\e[0m\]'
 # optional git branch
 PS1+='$(branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null); [[ -n $branch ]] && echo "  --  \[${PROMPT_COLORS[2]}\](\[${PROMPT_COLORS[3]}\]git:$branch\[${PROMPT_COLORS[2]}\]) ")\n'
 
-PS1+='$((( __last_ret != 0 )) && echo "\[${COLOR256[0]}\]($__last_ret)\[${COLOR256[256]}\]")'
+PS1+='$((( __last_ret != 0 )) && echo "\[${COLOR256[0]}\]($__last_ret)\[${COLOR256[256]}\] ")'
 
 if [ "$color_prompt" = yes ]; then
 	PS1+='${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]'
@@ -101,8 +111,8 @@ esac
 if [ -x /usr/bin/dircolors ]; then
 	test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
 	alias ls='ls --color=auto'
-	#alias dir='dir --color=auto'
-	#alias vdir='vdir --color=auto'
+	alias dir='dir --color=auto'
+	alias vdir='vdir --color=auto'
 
 	alias grep='grep --color=auto'
 	alias fgrep='fgrep --color=auto'
@@ -164,3 +174,19 @@ export EDITOR='vim'
 export LESS='-R'
 export MANPAGER='less -s -M'
 export MANROFFOPT='-c'
+
+function upto {
+    if [ -z "$1" ]; then
+        return
+    fi
+    local upto=$1
+    cd "${PWD//\/$upto\/*//$upto}"
+}
+
+_upto() {
+    local cur=${COMP_WORDS[COMP_CWORD]}
+    local d=${PWD//\//\ }
+    COMPREPLY=( $( compgen -W "$d" -- "$cur" ) )
+}
+
+complete -F _upto upto
