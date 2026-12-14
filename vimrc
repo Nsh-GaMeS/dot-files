@@ -34,9 +34,10 @@ if has("syntax")
   syntax on
 endif
 
+autocmd BufNewFile, BufRead *.md set filetype=markdown
 " If using a dark background within the editing area and syntax highlighting
 " turn on this option as well
-"set background=dark
+set background=dark
 
 " Uncomment the following to have Vim jump to the last position when
 " reopening a file
@@ -56,6 +57,7 @@ set incsearch		" Incremental search
 set autowrite		" Automatically save before commands like :next and :make
 set hidden		" Hide buffers when they are abandoned
 set mouse=a		" Enable mouse usage (all modes)
+set hlsearch    " automatically highlight all matching searchs when using / or ?
 
 "text wrapping commands
 set number
@@ -69,8 +71,13 @@ set breakindent
 "auto complete commands
 filetype plugin on
 filetype on
+set omnifunc=syntaxcomplete#Complete
 au FileType java setl ofu=javacomplete#Complete
-au FileType c setl ofu=ccomplete#CompleteCpp
+au FileType python setl ofu=python3complete#Complete
+au FileType c setl ofu=ccomplete#Complete
+set dictionary=/usr/share/dict/words
+set dictionary=/usr/share/dict/words.pre-dictionaries-common
+set complete+=k
 
 " Use width 4 tabstops and replace tab character with 4 spaces
 set tabstop=4 shiftwidth=4 expandtab
@@ -81,3 +88,22 @@ if filereadable("/etc/vim/vimrc.local")
   source /etc/vim/vimrc.local
 endif
 
+" _______________________
+" Theme / Color Scheme
+" _______________________
+
+colorscheme torte
+hi Comment ctermfg=63 " Brighten up comment colors
+hi Search ctermfg=LightYellow " Search color
+
+
+" _______________________
+" Aliases 
+" _______________________
+
+cmap w!! w !sudo tee > /dev/null %
+nnoremap <CR> :set nohlsearch<CR><CR>
+
+set relativenumber
+set tags=./tags;,tags
+set shortmess-=S
